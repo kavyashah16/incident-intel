@@ -87,6 +87,23 @@ test("dashboard accounts can manage their own project keys and view only their o
     assert.equal(stats.series.reduce((sum: number, row: { count: number }) => sum + row.count, 0), 1);
     assert.equal((await call(path + "/analytics?period=24h", { cookie: bobCookie })).status, 404);
     assert.equal((await call(path + "/analytics?period=invalid", { cookie: aliceCookie })).status, 400);
+    const retryTime = new Date(Date.now() - 60_000).toISOString();
+    const anotherGroup = {
+      projectId: project.id, occurredAt: retryTime, receivedAt: retryTime, schemaVersion: 1 as const,
+      message: "Database connection lost", environment: "staging",
+    };
+    await persistEvents(pool, [
+      { ...anotherGroup, eventId: randomUUID() },
+      { ...anotherGroup, eventId: randomUUID() },
+    ], async () => {});
+    const recent = await (await call(path + "/incidents", { cookie: aliceCookie })).json();
+    assert.equal(recent.incidents[0].title, "payment gateway timeout");
+    const sorted = await (await call(path + "/incidents?sort=volume", { cookie: aliceCookie })).json();
+    assert.equal(sorted.incidents[0].title, "database connection lost");
+    const search = await (await call(path + "/incidents?q=DATABASE&environment=staging", { cookie: aliceCookie })).json();
+    assert.deepEqual(search.incidents.map((incident: { title: string }) => incident.title), ["database connection lost"]);
+    assert.deepEqual(await (await call(path + "/incidents?q=%25", { cookie: aliceCookie })).json(), { incidents: [] });
+    assert.equal((await call(path + "/incidents?sort=invalid", { cookie: aliceCookie })).status, 400);
     const detail = await call(path + "/incidents/" + listing.incidents[0].id, { cookie: aliceCookie });
     assert.equal((await detail.json()).recentEvents[0].eventId, eventId);
     assert.equal((await call(path + "/incidents/" + listing.incidents[0].id, { cookie: bobCookie })).status, 404);

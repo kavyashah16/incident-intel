@@ -1,6 +1,14 @@
 import { useEffect, useRef } from "react";
 
+import mark from "./mark.svg";
+
 const paths = {
+  external: "M5 19 19 5M5 5h14v14",
+  play: "M22 12a10 10 0 1 0-20 0 10 10 0 0 0 20 0ZM10 8l6 4-6 4Z",
+  eye: "M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12Zm13 0a3 3 0 1 0-6 0 3 3 0 0 0 6 0Z",
+  hide: "M3 3l18 18M9 5.5Q17 3 22 12l-3 4m-4 2.5Q7 21 2 12l3-4",
+  refresh: "M20 11a8 8 0 1 0-2.3 6.7M20 4v7h-7",
+  search: "M10 3a7 7 0 1 0 0 14 7 7 0 0 0 0-14Zm5 12 6 6",
   pulse: "M2 12h4l3-7 4 14 3-7h6",
   arrow: "M4 12h15m-6-6 6 6-6 6",
   overview: "M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z",
@@ -23,17 +31,17 @@ export function Icon({ name, size = 20 }) {
 }
 
 export function Brand() {
-  return <a href="#/" className="brand"><span className="brand-mark"><Icon name="pulse" size={20} /></span>Incident<span>Intel</span></a>;
+  return <a href="#/" className="brand"><img src={mark} width="36" height="36" alt=""/>Incident Intel</a>;
 }
 
-export function Dialog({ title, onClose, children }) {
+export function Dialog({ title, onClose, children, variant }) {
   const dialog = useRef(null);
   useEffect(() => {
     const panel = dialog.current;
     panel.showModal();
     return () => panel.close();
   }, []);
-  return <dialog ref={dialog} className="dialog" aria-labelledby="dialog-title" onCancel={(event) => { event.preventDefault(); onClose(); }}>
+  return <dialog ref={dialog} className={variant === "drawer" ? "dialog drawer" : "dialog"} aria-labelledby="dialog-title" onCancel={(event) => { event.preventDefault(); onClose(); }}>
     <div className="panel-heading"><h2 id="dialog-title">{title}</h2><button type="button" className="icon-button" aria-label="Close" onClick={onClose}><Icon name="close" /></button></div>
     {children}
   </dialog>;
@@ -46,23 +54,3 @@ export function Notice({ children, error = false }) {
 const number = new Intl.NumberFormat();
 export const count = (value) => number.format(Number(value ?? 0));
 export const date = (value) => new Date(value).toLocaleString([], { dateStyle: "medium", timeStyle: "short" });
-
-export function Trend({ values = [], labels = [], preview = false }) {
-  if (!values.length) return <div className="chart-placeholder">No error events in this period.</div>;
-  const top = Math.max(...values, 1);
-  const points = values.map((value, index) => [index * 640 / Math.max(values.length - 1, 1), 150 - (value / top) * 132]);
-  const line = points.map((point) => point.join(",")).join(" ");
-  const gradientId = preview ? "sample-fill" : "trend-fill";
-  return <div className="trend">
-    <div className="chart-scale" aria-hidden="true">{count(top)}<span>{count(Math.floor(top / 2))}</span><span>0</span></div>
-    <div>
-      <svg className="chart" role="img" aria-label={"Error event trend. " + values.map((value, index) => labels[index] + ": " + value).join(", ")} viewBox="0 0 640 150" preserveAspectRatio="none">
-        <defs><linearGradient id={gradientId} x2="0" y2="1"><stop stopColor="#46d9b5" stopOpacity=".29"/><stop offset="1" stopColor="#46d9b5" stopOpacity="0"/></linearGradient></defs>
-        <path d="M0 18H640M0 84H640M0 149H640" stroke="#27333a" strokeDasharray="4 5" />
-        <polygon points={"0,150 " + line + " 640,150"} fill={"url(#" + gradientId + ")"} />
-        <polyline points={line} fill="none" stroke="#54e2bf" strokeWidth="2.4" vectorEffect="non-scaling-stroke" strokeLinejoin="round" />
-      </svg>
-      <div className="chart-labels">{[0, Math.floor((labels.length - 1) / 2), labels.length - 1].map((index) => <span key={index}>{labels[index]}</span>)}</div>
-    </div>
-  </div>;
-}

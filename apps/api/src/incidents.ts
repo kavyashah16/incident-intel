@@ -17,12 +17,29 @@ export async function readIncidents(pool: Pool, projectId: string, request: Requ
     return;
   }
 
-  const params = [projectId, Number(limit), Number(offset)];
-  const { rows } = typeof environment === "string"
-    ? await pool.query(`SELECT ${fields} FROM incidents WHERE project_id = $1 AND environment = $4
-        ORDER BY last_seen DESC, id DESC LIMIT $2 OFFSET $3`, [...params, environment])
-    : await pool.query(`SELECT ${fields} FROM incidents WHERE project_id = $1
-        ORDER BY last_seen DESC, id DESC LIMIT $2 OFFSET $3`, params);
+  const search = includeTitle ? request.query.q : undefined;
+  const sort = includeTitle ? request.query.sort : undefined;
+  if ((search !== undefined && (typeof search !== "string" || search.length > 160 || /[\u0000-\u001f\ud800-\udfff]/u.test(search))) ||
+    (sort !== undefined && sort !== "volume" && sort !== "recent")) {
+    response.status(400).json({ error: "Invalid incident search or sort." });
+    return;
+  }
+
+  const conditions = ["project_id = $1"];
+  const params: Array<string | number> = [projectId, Number(limit), Number(offset)];
+  if (typeof environment === "string") {
+    params.push(environment);
+    conditions.push("environment = $" + params.length);
+  }
+  if (typeof search === "string" && search.trim()) {
+    params.push(search.trim());
+    conditions.push("strpos(lower(fingerprint_text), lower($" + params.length + ")) > 0");
+  }
+  const order = sort === "volume" ? "event_count DESC, last_seen DESC, id DESC" : "last_seen DESC, id DESC";
+  const { rows } = await pool.query(`
+    SELECT ${fields} FROM incidents WHERE ${conditions.join(" AND ")}
+    ORDER BY ${order} LIMIT $2 OFFSET $3
+  `, params);
   response.json({ incidents: rows });
 }
 

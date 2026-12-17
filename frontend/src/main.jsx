@@ -4,11 +4,13 @@ import { api } from "./api.js";
 import { Landing } from "./landing.jsx";
 import { Brand, Icon, Notice } from "./ui.jsx";
 import { Workspace } from "./workspace.jsx";
+import { Engine } from "./engine.jsx";
 import "./styles.css";
 
 const route = () => location.hash.replace(/^#/, "");
 
 function Auth({ signup, onSession }) {
+  const [reveal, setReveal] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   async function submit(event) {
@@ -22,22 +24,23 @@ function Auth({ signup, onSession }) {
     } catch (error) { setError(error.message); }
     finally { setBusy(false); }
   }
-  return <>
-    <header className="site-header"><div className="shell nav"><Brand /><a className="button secondary" href={signup ? "#/login" : "#/signup"}>{signup ? "Log in" : "Sign up"}</a></div></header>
-    <main className="auth-wrap">
-      <div className="card auth-card"><span className="feature-icon"><Icon name={signup ? "plus" : "key"} /></span>
-        <h1>{signup ? "Create your account" : "Log in to Incident Intel"}</h1>
+  return <main className="auth-wrap">
+    <div className="auth-form-area">
+      <Brand/>
+      <div className="auth-card">
+        <h1>{signup ? "Create your account" : "Welcome back"}</h1>
+        <p className="muted">{signup ? "Set up your Incident Intel workspace." : "Log in to your Incident Intel workspace."}</p>
         <form className="form" onSubmit={submit}>
           <label>Email<input type="email" name="email" autoComplete="email" placeholder="you@example.com" required maxLength={254} /></label>
-          <label>Password<input type="password" name="password" autoComplete={signup ? "new-password" : "current-password"} required minLength={12} maxLength={128} /></label>
+          <label>Password<span className="password"><input type={reveal ? "text" : "password"} name="password" autoComplete={signup ? "new-password" : "current-password"} required minLength={12} maxLength={128} /><button type="button" aria-label={reveal ? "Hide password" : "Show password"} onClick={() => setReveal(!reveal)}><Icon name={reveal ? "hide" : "eye"} size={18}/></button></span></label>
           {signup && <small className="muted">Use at least 12 characters.</small>}
           <Notice error>{error}</Notice>
           <button className="button primary" disabled={busy}>{busy ? "Please wait…" : signup ? "Create account" : "Log in"}<Icon name="arrow" size={16} /></button>
         </form>
         <p className="muted auth-switch">{signup ? "Already have an account? " : "New to Incident Intel? "}<a href={signup ? "#/login" : "#/signup"}>{signup ? "Log in" : "Create an account"}</a></p>
-      </div>
-    </main>
-  </>;
+      </div></div>
+      <aside className="auth-art"><Engine/></aside>
+    </main>;
 }
 
 function App() {
@@ -59,7 +62,7 @@ function App() {
   useEffect(() => {
     if (screen === "/dashboard" && session === null && !sessionError) location.replace("#/login");
     if ((screen === "/login" || screen === "/signup") && session) location.replace("#/dashboard");
-    if (screen === "features") requestAnimationFrame(() => document.getElementById("features")?.scrollIntoView());
+    if (screen === "setup" || screen === "demo") requestAnimationFrame(() => document.getElementById(screen)?.scrollIntoView());
     if (screen.startsWith("/") || !screen) window.scrollTo(0, 0);
   }, [screen, session, sessionError]);
 
