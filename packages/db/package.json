@@ -3,9 +3,12 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "seed:dev": "node --env-file=../../.env scripts/seed-dev.mjs"
+    "seed:dev": "node --env-file=../../.env scripts/seed-dev.mjs",
+    "migrate": "node --env-file=../../.env scripts/migrate.mjs",
+    "admin": "node --env-file=../../.env scripts/admin.mjs"
   },
   "dependencies": {
-    "pg": "^8.23.1"
+    "pg": "^8.23.1",
+    "zod": "^4.6.7"
   }
 }

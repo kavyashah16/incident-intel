@@ -1,0 +1,24 @@
+{
+  "name": "@incident-intel/ingestion-worker",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "node --env-file=../../.env --import tsx src/main.ts",
+    "typecheck": "tsc --noEmit",
+    "intel": "node --env-file=../../.env --import tsx src/intelligence/main.ts"
+  },
+  "dependencies": {
+    "@incident-intel/contracts": "0.1.0",
+    "kafkajs": "^2.2.4",
+    "pg": "^8.23.1",
+    "pino": "^10.4.0",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "^24.19.4",
+    "@types/pg": "^8.23.1",
+    "tsx": "^4.23.15",
+    "typescript": "^7.0.2"
+  }
+}
